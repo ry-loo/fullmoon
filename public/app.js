@@ -33,7 +33,7 @@ function chart(){W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);
  B=Math.min(H*.41,W*.72);const t=[];for(let i=0;i<200;i++){const a=(i/200*360-90)*rad,k=i%25===0?1.115:i%5===0?1.085:1.07;t.push(`<path d="M${cx+Math.cos(a)*B*1.05} ${cy+Math.sin(a)*B*1.05}L${cx+Math.cos(a)*B*k} ${cy+Math.sin(a)*B*k}"/>`)}
  $('dial').setAttribute('viewBox',`0 0 ${W} ${H}`);$('dial').innerHTML=t.join('');ticks();fit()}
 const PH={write:.05,find:.07,you:.09,code:.1,signin:.05,sure:.05,up:.11,gone:.03,about:.05,match:.5,quiet:.2};
-let B=1,big=null,lit=0;
+const GLIDE=2000;let B=1,near=false,big=null,lit=0;
 const ticks=()=>[...$('dial').children].forEach((e,i)=>e.classList.toggle('on',s.step!=='about'&&i<lit));
 function fit(){const px=Math.ceil((big?B:R)*2.5),dpr=Math.min(devicePixelRatio||1,2.5),c=$('moon');c.width=c.height=Math.round(px*dpr);c.style.width=c.style.height=px+'px';c.box=px}
 
@@ -89,13 +89,18 @@ let T=Date.now(),hold=null,last=0;
 var pos=[0,0],gap=0;
 // new moon: a dark pause while it passes beneath the screen, back to the first corner
 const GAP=14e3,under=k=>{const v=k*k*(3-2*k),a=at(1),b=at(0);return[a[0]+(b[0]-a[0])*v,a[1]]};
-function draw(){const s=sky(big?1800622800000:hold??T);if(big){s.f=big.f;s.size=1}
- const e=s.f*2*Math.PI,[x,y]=big?[W/2,H/2]:pos=gap>0&&hold===null?under(1-gap/GAP):at(s.f),c=$('moon'),lum=(1-Math.cos(e))/2;
- c.style.transform=`translate3d(${(x-c.box/2).toFixed(2)}px,${(y-c.box/2).toFixed(2)}px,0)`;
+const glide=k=>k*k*k*(k*(6*k-15)+10),mix=(a,b,k)=>a+(b-a)*k;
+function draw(){const s=sky(hold??T),o=s.f,k=big?glide(big.k):0;let[x,y]=pos=gap>0&&hold===null?under(1-gap/GAP):at(o),r=R,roll=(.5-o)*50*rad;
+ // between the sky and the close-up it is one moon: place, size, phase and tilt all travel together
+ if(big){const c=sky(1800622800000),d=big.f-o;s.f=o+(d-Math.round(d))*k;s.l=mix(s.l,c.l,k);s.b=mix(s.b,c.b,k);s.tilt=mix(s.tilt,c.tilt,k);s.size=mix(s.size,1,k);
+  x=mix(x,W/2,k);y=mix(y,H/2,k);r=mix(R,B,k);roll=mix(roll,(.5-big.f)*50*rad,k)}
+ const e=s.f*2*Math.PI,c=$('moon'),lum=(1-Math.cos(e))/2,z=r/(big?B:R);
+ c.style.transform=`translate3d(${(x-c.box/2).toFixed(2)}px,${(y-c.box/2).toFixed(2)}px,0) scale(${z.toFixed(4)})`;
  if(!ready)return;gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
- gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,(.5-s.f)*50*rad);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,2.5/c.width);gl.uniform1f(U.lum,lum);
+ gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,roll);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,2.5/c.width/z);gl.uniform1f(U.lum,lum);
  const ct=Math.cos(s.tilt);gl.uniform3f(U.sun,Math.sin(e)*ct,-Math.sin(s.tilt),-Math.cos(e)*ct);gl.drawArrays(gl.TRIANGLES,0,3)}
-function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=PH[s.step]-big.f;if(Math.abs(d)>.0004){big.f+=still?d:d*(1-Math.exp(-dt/700));draw()}}
+function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=near?PH[s.step]-big.f:0,m=Math.abs(d)>.0004,t2=near?1:0;if(m)big.f+=still?d:d*(1-Math.exp(-dt/700));
+  if(big.k!==t2){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit()}draw()}else if(m)draw()}
  else if(!still&&hold===null){if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(f>.9&&sky(T).f<.1)gap=GAP}draw()}
  if(!still&&Math.abs(aim[0]-now[0])+Math.abs(aim[1]-now[1])>.0005){const k=1-Math.exp(-dt/160);now[0]+=(aim[0]-now[0])*k;now[1]+=(aim[1]-now[1])*k;shift()}
  requestAnimationFrame(tick)}
@@ -106,11 +111,11 @@ boot();requestAnimationFrame(tick);
 
 
 /* ---------- the headline: someone turns to dust and settles as someone else ---------- */
-const WHO=['someone?','a crush?','an old friend?','a past love?'],HOLD=3500,FLY=3300;
+const WHO=['someone out there?','a crush?','an old friend?','a past love?'],HOLD=3500,FLY=3300;
 let run=0;
-function headline(t){const h=$('head');if(t||still){run++;h.className='';h.removeAttribute('aria-label');h.textContent=t||'Is there someone?';return}
- if(h.className==='alive')return;const id=++run;h.className='alive';h.setAttribute('aria-label','Is there someone?');
- h.innerHTML='<span aria-hidden="true">Is there</span> <span aria-hidden="true">someone?</span><canvas aria-hidden="true"></canvas>';
+function headline(t){const h=$('head');if(t||still){run++;h.className='';h.removeAttribute('aria-label');h.textContent=t||'Is there someone out there?';return}
+ if(h.className==='alive')return;const id=++run;h.className='alive';h.setAttribute('aria-label','Is there someone out there?');
+ h.innerHTML='<span aria-hidden="true">Is there</span> <span aria-hidden="true">someone out there?</span><canvas aria-hidden="true"></canvas>';
  const[lead,who]=h.querySelectorAll('span'),cv=h.querySelector('canvas'),g=cv.getContext('2d'),PY=130;let n=0;
  const pause=ms=>new Promise(r=>setTimeout(r,ms)),smooth=k=>k*k*k*(k*(6*k-15)+10);
  // every lit pixel of the word, exactly where the browser drew it
@@ -156,10 +161,12 @@ function show(step){s.step=step;all('[data-step]').forEach(e=>e.hidden=e.dataset
  $('lead').textContent=me.state==='sealed'?`If they write to you too, we’ll message you both on ${day(me.next)}.`:me.state==='open'?'Both notes are open.':'They’ll only know you’re thinking of them if they’re thinking of you too.';
  $('begin').textContent=me.state==='open'?'Read them':me.state==='sealed'?'See it':'Write to them';$('back').hidden=me.state==='sealed'||me.state==='open';
  all('.err').forEach(e=>e.textContent='');$('left').hidden=step!=='write';ticks();
- const dim=big&&step==='match';if(big)$('moon').style.opacity=dim?.3:1;if(step==='write'&&dlg.open)count();dlg.scrollTop=0}
+ const dim=near&&step==='match';if(near)$('moon').style.opacity=dim?.3:1;if(step==='write'&&dlg.open)count();dlg.scrollTop=0}
 const wait=(f,ms)=>setTimeout(f,still?0:ms);
-function stage(on){const mine=++turn,c=$('moon'),o=()=>on&&s.step==='match'?.3:1;if(!!big===on){c.style.opacity=o();return}
- document.body.classList.toggle('writing',on);c.style.opacity=0;wait(()=>{if(mine!==turn)return;big=on?{f:PH[s.step]}:null;fit();draw();c.style.opacity=o()},600)}
+function stage(on){$('moon').style.opacity=on&&s.step==='match'?.3:1;if(near===on)return;near=on;
+ document.body.classList.toggle('writing',on);if(on&&!big){big={f:PH[s.step],k:0};fit();draw()}}
+// the words fade first, so nothing blinks out
+const shut=()=>{if(!dlg.open||dlg.classList.contains('shut'))return;stage(false);dlg.classList.add('shut');wait(()=>dlg.close(),400)};
 const open=step=>{show(step);stage(true);if(!dlg.open)dlg.showModal();if(step==='write')count()};
 const words={email:'Your email',both:'Your phone or email'};
 function labels(){for(const i of['mine','again']){const t=me.sms?words.both:words.email;$(i).placeholder=t;$(i).setAttribute('aria-label',t)}const t=me.sms?'Their phone or email':'Their email';$('theirs').placeholder=t;$('theirs').setAttribute('aria-label',t)}
@@ -187,16 +194,17 @@ $('codeBack').addEventListener('click',()=>show(purpose==='seal'?'you':'signin')
 const signin=(why,title,hint)=>{purpose=why;$('inTitle').textContent=title;$('inHint').textContent=hint;open('signin');$('again').focus()};
 $('back').addEventListener('click',()=>signin('look','Welcome back','The one you used when you wrote.'));
 all('[data-add]').forEach(b=>b.addEventListener('click',()=>signin('add','Where else are you?','If they write to an older email of yours, their note can still find you.')));
-$('begin').addEventListener('click',()=>open(home()));$('close').addEventListener('click',()=>dlg.close());
-all('[data-close]').forEach(b=>b.addEventListener('click',()=>dlg.close()));
+$('begin').addEventListener('click',()=>open(home()));$('close').addEventListener('click',()=>shut());
+all('[data-close]').forEach(b=>b.addEventListener('click',()=>shut()));
 all('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 all('[data-restart]').forEach(b=>b.addEventListener('click',()=>{if(!me.canWrite)return say(`You can write to someone new on ${day(me.writeAt)}.`);show('write');count()}));
 // taking a note back and erasing everything both ask first
 let sure=null;all('[data-ask]').forEach(b=>b.addEventListener('click',()=>{sure={what:b.dataset.ask,from:s.step};const f=sure.what==='forget';show('sure');
  $('sureTitle').textContent=f?'Erase everything?':'Let it go?';$('sureText').textContent=f?'Your name, your contact and anything you wrote will be deleted for good.':'Your note will be deleted for good.'+(me.writeAt>Date.now()?` You can’t write again until ${day(me.writeAt)}.`:'');$('sureYes').textContent=f?'Erase it':'Let it go';$('sureNo').textContent=f?'Not now':'Keep it'}));
 $('sureNo').addEventListener('click',()=>show(sure.from));
-$('sureYes').addEventListener('click',()=>go(async()=>{const d=await call(sure.what,{});me={...me,to:null,...d};if(sure.what==='forget'){me.writeAt=0;dlg.close()}else show('gone')}));
+$('sureYes').addEventListener('click',()=>go(async()=>{const d=await call(sure.what,{});me={...me,to:null,...d};if(sure.what==='forget'){me.writeAt=0;shut()}else show('gone')}));
 let before='write';$('ask').addEventListener('click',()=>{before=s.step;open('about')});
-dlg.addEventListener('close',()=>{stage(false);show(s.step==='about'?before:home())});
+dlg.addEventListener('cancel',e=>{if(e.target===dlg){e.preventDefault();shut()}});
+dlg.addEventListener('close',()=>{dlg.classList.remove('shut');stage(false);show(s.step==='about'?before:home())});
 call('status').then(d=>{me=d;labels();if(!dlg.open)show(home())}).catch(()=>{});labels();show('write');count();
 }
