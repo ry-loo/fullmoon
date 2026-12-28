@@ -17,7 +17,7 @@ document.documentElement.addEventListener('pointerleave',()=>{aim[0]=aim[1]=0});
 
 /* ---------- layout and the engraved chart ---------- */
 // phones: the moon stays above the words and turns in place while the light moves across it
-const TURNS=3;let spin=false,loaded=null,cy=0;
+const TURNS=2;let spin=false,loaded=null,cy=0;
 let W,H,R;// rises from below one corner, sets fully below the other
 const at=f=>{if(spin)return[W/2,cy];const m=R*.6,b=H+R*1.4;return[f*(W+2*m)-m,b-(b-H/2)*Math.pow(Math.max(0,Math.sin(Math.PI*f)),.27)]};
 // on phones the keyboard and the browser bars change the height while someone writes; the sky holds still until they're done
@@ -115,7 +115,7 @@ function draw(){const s=sky(hold??T),o=s.f,k=big?glide(big.k):0;let[x,y]=pos=gap
  gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,roll);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,spin?W/c.width/r:2.5/c.width/z);gl.uniform1f(U.lum,lum);
  const ct=Math.cos(s.tilt);gl.uniform3f(U.sun,Math.sin(e)*ct,-Math.sin(s.tilt),-Math.cos(e)*ct);gl.drawArrays(gl.TRIANGLES,0,3)}
 function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=near?PH[s.step]-big.f:0,m=Math.abs(d)>.0004,t2=near?1:0;if(m)big.f+=still?d:d*(1-Math.exp(-dt/700));
-  if(big.k!==t2&&!hush){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit();settle()}draw()}else if(m)draw()}
+  if(big.k!==t2&&!hush){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/(spin?3400:GLIDE)));if(!near&&!big.k){big=null;fit();settle()}draw()}else if(m)draw()}
  else if((!still||spin)&&hold===null){ // turning slowly in place is gentle enough to keep with reduced motion
   if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(!spin&&f>.9&&sky(T).f<.1)gap=GAP}draw()}
  if(!still&&Math.abs(aim[0]-now[0])+Math.abs(aim[1]-now[1])>.0005){const k=1-Math.exp(-dt/160);now[0]+=(aim[0]-now[0])*k;now[1]+=(aim[1]-now[1])*k;shift()}
@@ -180,14 +180,14 @@ function show(step){s.step=step;dlg.classList.remove('fresh');all('[data-step]')
  $('begin').textContent=me.state==='open'?'Read them':me.state==='sealed'?'See it':'Write to them';$('back').hidden=me.state==='sealed'||me.state==='open';
  all('.err').forEach(e=>e.textContent='');$('left').hidden=step!=='write';ticks();
  const dim=near&&step==='match';if(near)$('moon').style.opacity=dim?.3:1;if(step==='write'&&dlg.open)count();dlg.scrollTop=0}
-const wait=(f,ms)=>setTimeout(f,still?0:ms);
+const wait=setTimeout;
 // with reduced motion there is no zoom: the moon fades out, changes size unseen, and fades back
-const dissolve=()=>{const c=$('moon');hush?.cancel();const a=hush=c.animate([{opacity:getComputedStyle(c).opacity},{opacity:0}],{duration:260,fill:'forwards',easing:'ease-in'});
- a.onfinish=()=>{hush=null;setTimeout(()=>{if(hush)return a.cancel();a.cancel();c.animate([{opacity:0},{opacity:getComputedStyle(c).opacity}],{duration:480,easing:'ease-out'})},70)}};
+const dissolve=()=>{const c=$('moon');hush?.cancel();const a=hush=c.animate([{opacity:getComputedStyle(c).opacity},{opacity:0}],{duration:spin?650:400,fill:'forwards',easing:'ease-in'});
+ a.onfinish=()=>{hush=null;setTimeout(()=>{if(hush)return a.cancel();a.cancel();c.animate([{opacity:0},{opacity:getComputedStyle(c).opacity}],{duration:spin?1200:700,easing:'ease-out'})},70)}};
 function stage(on){$('moon').style.opacity=on&&s.step==='match'?.3:1;if(near===on)return;near=on;if(still)dissolve();
  document.body.classList.toggle('writing',on);if(on&&!big){big={f:PH[s.step],k:0};fit();draw()}}
 // the words fade first, so nothing blinks out
-const shut=()=>{if(!dlg.open||dlg.classList.contains('shut'))return;stage(false);dlg.classList.add('shut');wait(()=>dlg.close(),400)};
+const shut=()=>{if(!dlg.open||dlg.classList.contains('shut'))return;stage(false);dlg.classList.add('shut');wait(()=>dlg.close(),spin?700:400)};
 const open=step=>{show(step);dlg.classList.toggle('fresh',!near);stage(true);if(!dlg.open)dlg.showModal();if(step==='write')count()};
 const words={email:'Your email',both:'Your phone or email'};
 function labels(){for(const i of['mine','again']){const t=me.sms?words.both:words.email;$(i).placeholder=t;$(i).setAttribute('aria-label',t)}const t=me.sms?'Their phone or email':'Their email';$('theirs').placeholder=t;$('theirs').setAttribute('aria-label',t)}

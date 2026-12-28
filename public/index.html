@@ -88,7 +88,12 @@ textarea{height:3em;resize:none;scrollbar-width:none}dialog textarea:focus-visib
 #left{font-size:16px!important;letter-spacing:.01em!important;color:#a5a6a6!important}
 .demo{position:fixed;left:0;right:0;bottom:12px;font-size:13px!important;letter-spacing:.03em;color:#8b8d90!important;pointer-events:none}
 @media(max-height:480px){.demo{position:static;margin-top:18px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px) and (orientation:portrait){
+.call{transition-duration:1.1s}body:not(.writing) .call,body:not(.writing) .bar{transition-delay:1.5s}
+#chart,#dial,.bar{transition-duration:1.1s}dialog[open]{transition-duration:.7s}
+dialog section{animation-duration:1.3s}dialog.fresh section,dialog.fresh .demo{animation-duration:1.4s;animation-delay:1.7s}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){dialog section,dialog.fresh section,dialog.fresh .demo{animation-name:fade}.go,.go::after{transition:none}}
 </style>
 <svg id="dial" aria-hidden="true"></svg>
 <dialog id="dlg" aria-label="Write to someone">
