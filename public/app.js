@@ -17,7 +17,7 @@ document.documentElement.addEventListener('pointerleave',()=>{aim[0]=aim[1]=0});
 
 /* ---------- layout and the engraved chart ---------- */
 // phones: the moon stays above the words and turns in place while the light moves across it
-const TURNS=4;let spin=false,loaded=null,cy=0;
+const TURNS=3;let spin=false,loaded=null,cy=0;
 let W,H,R;// rises from below one corner, sets fully below the other
 const at=f=>{if(spin)return[W/2,cy];const m=R*.6,b=H+R*1.4;return[f*(W+2*m)-m,b-(b-H/2)*Math.pow(Math.max(0,Math.sin(Math.PI*f)),.27)]};
 function chart(){W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);cy=H/2;spin=W<=600&&H>W*1.1;
