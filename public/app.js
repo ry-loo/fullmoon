@@ -108,7 +108,8 @@ function draw(){const s=sky(hold??T),o=s.f,k=big?glide(big.k):0;let[x,y]=pos=gap
  const ct=Math.cos(s.tilt);gl.uniform3f(U.sun,Math.sin(e)*ct,-Math.sin(s.tilt),-Math.cos(e)*ct);gl.drawArrays(gl.TRIANGLES,0,3)}
 function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=near?PH[s.step]-big.f:0,m=Math.abs(d)>.0004,t2=near?1:0;if(m)big.f+=still?d:d*(1-Math.exp(-dt/700));
   if(big.k!==t2){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit()}draw()}else if(m)draw()}
- else if(!still&&hold===null){if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(!spin&&f>.9&&sky(T).f<.1)gap=GAP}draw()}
+ else if((!still||spin)&&hold===null){ // turning slowly in place is gentle enough to keep with reduced motion
+  if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(!spin&&f>.9&&sky(T).f<.1)gap=GAP}draw()}
  if(!still&&Math.abs(aim[0]-now[0])+Math.abs(aim[1]-now[1])>.0005){const k=1-Math.exp(-dt/160);now[0]+=(aim[0]-now[0])*k;now[1]+=(aim[1]-now[1])*k;shift()}
  requestAnimationFrame(tick)}
 let s={step:'write'};
