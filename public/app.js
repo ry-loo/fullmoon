@@ -105,6 +105,41 @@ $('moon').addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false
 boot();requestAnimationFrame(tick);
 
 
+/* ---------- the headline: someone turns to dust and settles as someone else ---------- */
+const WHO=['someone?','a crush?','an old friend?','a past love?'],HOLD=3500,FLY=3300;
+let run=0;
+function headline(t){const h=$('head');if(t||still){run++;h.className='';h.removeAttribute('aria-label');h.textContent=t||'Is there someone?';return}
+ if(h.className==='alive')return;const id=++run;h.className='alive';h.setAttribute('aria-label','Is there someone?');
+ h.innerHTML='<span aria-hidden="true">Is there</span> <span aria-hidden="true">someone?</span><canvas aria-hidden="true"></canvas>';
+ const[lead,who]=h.querySelectorAll('span'),cv=h.querySelector('canvas'),g=cv.getContext('2d'),PY=130;let n=0;
+ const pause=ms=>new Promise(r=>setTimeout(r,ms)),smooth=k=>k*k*k*(k*(6*k-15)+10);
+ // every lit pixel of the word, exactly where the browser drew it
+ function grains(d,w,ht,ox,oy){const c=document.createElement('canvas');c.width=w;c.height=ht;const x=c.getContext('2d',{willReadFrequently:true}),st=getComputedStyle(who),fs=parseFloat(st.fontSize);
+  x.scale(d,d);x.font=`${st.fontWeight} ${fs}px ${st.fontFamily}`;x.fillStyle='#fff';const up=x.measureText('H').fontBoundingBoxAscent,r=document.createRange(),n0=who.firstChild;let top=0;
+  [...n0.data].forEach((ch,i)=>{if(ch===' ')return;r.setStart(n0,i);r.setEnd(n0,i+1);const b=r.getBoundingClientRect();top=b.top-oy;x.fillText(ch.toUpperCase(),b.left-ox,top+up)});
+  const a=x.getImageData(0,0,w,ht).data,o=[];for(let j=0;j<ht;j++)for(let i=0;i<w;i++){const v=a[(j*w+i)*4+3];if(v>24){const q=Math.min(1,Math.max(0,((j/d-top)/fs-.35)/.75));o.push([i,j,v/255,q,i+Math.random()*26*d])}}
+  return o.sort((p,q)=>p[4]-q[4])}
+ async function turn1(){const d=Math.min(devicePixelRatio||1,2),b=h.getBoundingClientRect(),W1=Math.min(innerWidth,960),H1=b.height+PY*2,w=Math.round(W1*d),ht=Math.round(H1*d),ox=b.left+b.width/2-W1/2,oy=b.top-PY;
+  cv.width=w;cv.height=ht;cv.style.cssText=`left:calc(50% - ${W1/2}px);top:${-PY}px;width:${W1}px;height:${H1}px`;
+  const A=grains(d,w,ht,ox,oy),l0=lead.getBoundingClientRect().left;who.style.opacity=0;who.textContent=WHO[n=(n+1)%WHO.length];
+  const B=grains(d,w,ht,ox,oy),slide=l0-lead.getBoundingClientRect().left;if(!A.length||!B.length){who.style.opacity=1;return}
+  const N=Math.max(A.length,B.length),im=g.createImageData(w,ht),px=im.data,P=[];
+  for(let i=0;i<N;i++){const a=A[i*A.length/N|0],z=B[i*B.length/N|0],r=Math.random();
+   P.push([a[0],a[1],a[2],a[3],z[0],z[1],z[2],z[3],.3*i/N+.14*r,Math.random()*6.283,(.35+Math.random()*Math.random()*1.5)*d,Math.random()<.07])}
+  lead.style.transform=`translateX(${slide}px)`;
+  await new Promise(done=>{let t0=0;(function f(t){if(id!==run)return done();t0||=t;const k=Math.min((t-t0)/FLY,1);px.fill(0);
+   lead.style.transform=`translateX(${slide*(1-smooth(Math.min(1,Math.max(0,(k-.03)/.45))))}px)`;
+   for(const p of P){const q=Math.min(1,Math.max(0,(k-p[8])/.56)),e=smooth(q),up=Math.sin(Math.PI*q),lift=up*up*p[10];
+    const bx=p[0]+(p[4]-p[0])*e,by=p[1]+(p[5]-p[1])*e,u=bx/d*.021,v=by/d*.03;
+    const x=bx+lift*(26*Math.sin(v*2.1+u+q*3.2)+17*Math.cos(p[9]+q*2.4)),y=by+lift*(-20+24*Math.cos(u*2.3-q*2.8)+13*Math.sin(p[9]*2+q*2));
+    const X=x+.5|0,Y=y+.5|0;if(X<1||Y<1||X>=w-1||Y>=ht-1)continue;
+    let al=(p[2]+(p[6]-p[2])*e)*(1-.42*up)*(1+(up>.05?.3*Math.sin(p[9]+k*38)*up:0)),s=p[3]+(p[7]-p[3])*e;
+    const put=(o,a)=>{a*=255;if(a>px[o+3]){px[o]=255-59*s;px[o+1]=255-61*s;px[o+2]=255-71*s;px[o+3]=a}},o=(Y*w+X)*4;
+    put(o,al);if(p[11]&&up>.1){put(o+4,al*up);put(o+w*4,al*up);put(o+w*4+4,al*up*.7)}}
+   g.putImageData(im,0,0);if(k<1)requestAnimationFrame(f);else done()})(performance.now())});
+  if(id!==run)return;lead.style.transform='';who.style.opacity=1;g.clearRect(0,0,w,ht)}
+ (async()=>{await document.fonts.ready;await pause(HOLD);while(id===run){if(!document.hidden&&!document.querySelector('dialog[open]'))await turn1();await pause(HOLD)}})()}
+
 /* ---------- writing to someone ---------- */
 const dlg=$('dlg'),val=i=>$(i).value.trim(),fmt=(t,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',...o}).format(t);
 const day=t=>fmt(t,{weekday:'long',month:'long',day:'numeric'});
@@ -117,8 +152,8 @@ function show(step){s.step=step;all('[data-step]').forEach(e=>e.hidden=e.dataset
  const bag={to:me.to||val('to'),body:me.body,yours:me.yours,reach:me.reach,date:me.next?'on '+day(me.next)+' at 9 PM Eastern':'on the next full moon'};
  all('[data-v]').forEach(e=>e.textContent=(step==='find'?val('to'):bag[e.dataset.v])||'');
  $('goneNote').textContent=me.writeAt>Date.now()?`You can write again on ${day(me.writeAt)}.`:'You can write to someone new whenever you like.';
- $('head').textContent=me.state==='open'?'You wrote to each other':me.state==='sealed'?'Your note is sealed':'Is there someone?';
- $('lead').textContent=me.state==='sealed'?`If they write to you too, we’ll message you both on ${day(me.next)}.`:me.state==='open'?'Both notes are open.':'A crush, an old friend, a past love.\nThey’ll only know you’re thinking of them if they’re thinking of you too.';
+ headline(me.state==='open'?'You wrote to each other':me.state==='sealed'?'Your note is sealed':'');
+ $('lead').textContent=me.state==='sealed'?`If they write to you too, we’ll message you both on ${day(me.next)}.`:me.state==='open'?'Both notes are open.':'They’ll only know you’re thinking of them if they’re thinking of you too.';
  $('begin').textContent=me.state==='open'?'Read them':me.state==='sealed'?'See it':'Write to them';$('back').hidden=me.state==='sealed'||me.state==='open';
  all('.err').forEach(e=>e.textContent='');$('left').hidden=step!=='write';ticks();
  const dim=big&&step==='match';if(big)$('moon').style.opacity=dim?.3:1;if(step==='write'&&dlg.open)count();dlg.scrollTop=0}
