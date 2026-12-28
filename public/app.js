@@ -17,7 +17,7 @@ document.documentElement.addEventListener('pointerleave',()=>{aim[0]=aim[1]=0});
 
 /* ---------- layout and the engraved chart ---------- */
 // phones: the moon stays above the words and turns in place while the light moves across it
-let spin=false,loaded=null,cy=0;
+const TURNS=4;let spin=false,loaded=null,cy=0;
 let W,H,R;// rises from below one corner, sets fully below the other
 const at=f=>{if(spin)return[W/2,cy];const m=R*.6,b=H+R*1.4;return[f*(W+2*m)-m,b-(b-H/2)*Math.pow(Math.max(0,Math.sin(Math.PI*f)),.27)]};
 function chart(){W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);cy=H/2;spin=W<=600&&H>W*1.1;
@@ -97,7 +97,7 @@ var pos=[0,0],gap=0;
 const GAP=14e3,under=k=>{const v=k*k*(3-2*k),a=at(1),b=at(0);return[a[0]+(b[0]-a[0])*v,a[1]]};
 const glide=k=>k*k*k*(k*(6*k-15)+10),mix=(a,b,k)=>a+(b-a)*k;
 function draw(){const s=sky(hold??T),o=s.f,k=big?glide(big.k):0;let[x,y]=pos=gap>0&&hold===null?under(1-gap/GAP):at(o),r=R,roll=spin?0:(.5-o)*50*rad;
- if(spin&&loaded)s.l+=(.5-o)*2*Math.PI; // one full turn for each month of light: the familiar face at every full moon
+ if(spin&&loaded){s.l+=(.5-o)*TURNS*2*Math.PI;s.l-=Math.round(s.l/2/Math.PI)*2*Math.PI} // whole turns per month of light, so every full moon shows the familiar face
  // between the sky and the close-up it is one moon: place, size, phase and tilt all travel together
  if(big){const c=sky(1800622800000),d=big.f-o;s.f=o+(d-Math.round(d))*k;s.l=mix(s.l,c.l,k);s.b=mix(s.b,c.b,k);s.tilt=mix(s.tilt,c.tilt,k);s.size=mix(s.size,1,k);
   x=mix(x,W/2,k);y=mix(y,H/2,k);r=mix(R,B,k);roll=mix(roll,(.5-big.f)*50*rad,k)}
