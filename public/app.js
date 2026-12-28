@@ -42,7 +42,7 @@ function chart(){if(spin&&innerWidth===W&&(big||typing()))return;
  B=Math.min(H*.41,W*.72);const t=[];for(let i=0;i<200;i++){const a=(i/200*360-90)*rad,k=i%25===0?1.115:i%5===0?1.085:1.07;t.push(`<path d="M${cx+Math.cos(a)*B*1.05} ${H/2+Math.sin(a)*B*1.05}L${cx+Math.cos(a)*B*k} ${H/2+Math.sin(a)*B*k}"/>`)}
  $('dial').setAttribute('viewBox',`0 0 ${W} ${H}`);$('dial').innerHTML=t.join('');ticks();fit()}
 const PH={write:.05,find:.07,you:.09,code:.1,signin:.05,sure:.05,up:.11,gone:.03,about:.05,match:.5,quiet:.2};
-const GLIDE=2000;let B=1,near=false,big=null,lit=0;
+const GLIDE=2000;let hush=null,B=1,near=false,big=null,lit=0;
 const ticks=()=>[...$('dial').children].forEach((e,i)=>e.classList.toggle('on',s.step!=='about'&&i<lit));
 function fit(){if(spin){ // phones: one screen-sized canvas that never changes size, so zooming can't flicker
   const c=$('moon'),d=Math.min(devicePixelRatio||1,2),w=Math.round(W*d),h=Math.round(H*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.style.width=W+'px';c.style.height=H+'px';c.box=0;return}
@@ -115,7 +115,7 @@ function draw(){const s=sky(hold??T),o=s.f,k=big?glide(big.k):0;let[x,y]=pos=gap
  gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,roll);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,spin?W/c.width/r:2.5/c.width/z);gl.uniform1f(U.lum,lum);
  const ct=Math.cos(s.tilt);gl.uniform3f(U.sun,Math.sin(e)*ct,-Math.sin(s.tilt),-Math.cos(e)*ct);gl.drawArrays(gl.TRIANGLES,0,3)}
 function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=near?PH[s.step]-big.f:0,m=Math.abs(d)>.0004,t2=near?1:0;if(m)big.f+=still?d:d*(1-Math.exp(-dt/700));
-  if(big.k!==t2){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit();settle()}draw()}else if(m)draw()}
+  if(big.k!==t2&&!hush){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit();settle()}draw()}else if(m)draw()}
  else if((!still||spin)&&hold===null){ // turning slowly in place is gentle enough to keep with reduced motion
   if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(!spin&&f>.9&&sky(T).f<.1)gap=GAP}draw()}
  if(!still&&Math.abs(aim[0]-now[0])+Math.abs(aim[1]-now[1])>.0005){const k=1-Math.exp(-dt/160);now[0]+=(aim[0]-now[0])*k;now[1]+=(aim[1]-now[1])*k;shift()}
@@ -181,7 +181,10 @@ function show(step){s.step=step;dlg.classList.remove('fresh');all('[data-step]')
  all('.err').forEach(e=>e.textContent='');$('left').hidden=step!=='write';ticks();
  const dim=near&&step==='match';if(near)$('moon').style.opacity=dim?.3:1;if(step==='write'&&dlg.open)count();dlg.scrollTop=0}
 const wait=(f,ms)=>setTimeout(f,still?0:ms);
-function stage(on){$('moon').style.opacity=on&&s.step==='match'?.3:1;if(near===on)return;near=on;
+// with reduced motion there is no zoom: the moon fades out, changes size unseen, and fades back
+const dissolve=()=>{const c=$('moon');hush?.cancel();const a=hush=c.animate([{opacity:getComputedStyle(c).opacity},{opacity:0}],{duration:260,fill:'forwards',easing:'ease-in'});
+ a.onfinish=()=>{hush=null;setTimeout(()=>{if(hush)return a.cancel();a.cancel();c.animate([{opacity:0},{opacity:getComputedStyle(c).opacity}],{duration:480,easing:'ease-out'})},70)}};
+function stage(on){$('moon').style.opacity=on&&s.step==='match'?.3:1;if(near===on)return;near=on;if(still)dissolve();
  document.body.classList.toggle('writing',on);if(on&&!big){big={f:PH[s.step],k:0};fit();draw()}}
 // the words fade first, so nothing blinks out
 const shut=()=>{if(!dlg.open||dlg.classList.contains('shut'))return;stage(false);dlg.classList.add('shut');wait(()=>dlg.close(),400)};
