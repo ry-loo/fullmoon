@@ -1,0 +1,167 @@
+{
+const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],DAY=864e5,rad=Math.PI/180;
+/* ---------- where the moon really is (shortened lunar theory) ---------- */
+function sky(ms){const d=ms/DAY+2440587.5-2451545,S=x=>Math.sin(x*rad),C=x=>Math.cos(x*rad);
+ const L=218.316+13.17639648*d,M=134.963+13.06499295*d,F=93.272+13.22935024*d,D=297.85+12.19074912*d,m=357.529+.98560028*d;
+ const dl=6.289*S(M)+1.274*S(2*D-M)+.658*S(2*D)+.214*S(2*M)-.186*S(m)-.114*S(2*F);
+ const sun=280.466+.98564736*d+1.915*S(m)+.02*S(2*m);
+ return{f:(((L+dl-sun)/360)%1+1)%1,l:dl*rad,b:-6.6*S(F)*rad,tilt:-5.1*S(F)*rad,
+ size:385001/(385001-20905*C(M)-3699*C(2*D-M)-2956*C(2*D)-570*C(2*M))}}
+
+/* ---------- depth: each layer drifts toward the cursor by a different amount ---------- */
+const DEPTH=[5,10,15,25,20],aim=[0,0],now=[0,0];
+function shift(){const m=(e,k)=>e.style.translate=`${(now[0]*k).toFixed(2)}px ${(now[1]*k).toFixed(2)}px`;
+ [...$('chart').children].forEach((e,i)=>m(e,DEPTH[i]));m($('moon'),DEPTH[0]);m($('dial'),12)}
+addEventListener('pointermove',e=>{aim[0]=e.clientX/innerWidth*2-1;aim[1]=e.clientY/innerHeight*2-1});
+document.documentElement.addEventListener('pointerleave',()=>{aim[0]=aim[1]=0});
+
+/* ---------- layout and the engraved chart ---------- */
+let W,H,R;// rises from below one corner, sets fully below the other
+const at=f=>{const m=R*.6,b=H+R*1.4;return[f*(W+2*m)-m,b-(b-H/2)*Math.pow(Math.max(0,Math.sin(Math.PI*f)),.27)]};
+function chart(){W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);
+ const cx=W/2,cy=H/2,G=[[],[],[],[],[]]; // path, dial, ring, outer ring, stars
+ const ln=(g,a,b,c,d,op)=>G[g].push(`<path d="M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${d.toFixed(1)}" opacity="${op}"/>`);
+ for(const[g,k,op]of[[1,1.22,.2],[1,1.3,.2],[2,1.95,.15],[3,2.9,.11]])G[g].push(`<circle cx="${cx}" cy="${cy}" r="${R*k}" opacity="${op}"/>`);
+ for(let i=0;i<180;i++){const a=i*2*rad,q=i%15===0?1.4:i%5===0?1.3:1.26;ln(1,cx+Math.cos(a)*R*1.22,cy+Math.sin(a)*R*1.22,cx+Math.cos(a)*R*q,cy+Math.sin(a)*R*q,i%15?.17:.3)}
+ for(let i=0;i<8;i++){const a=(i*45+22.5)*rad;ln(3,cx+Math.cos(a)*R*2.1,cy+Math.sin(a)*R*2.1,cx+Math.cos(a)*R*2.9,cy+Math.sin(a)*R*2.9,.1)}
+ let p='';for(let i=0;i<=120;i++){const[x,y]=at(i/120);p+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+ G[0].push(`<path d="${p}" opacity=".2" stroke-dasharray="1 5"/>`);
+ let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ for(let i=0;i<75;i++)G[4].push(`<circle cx="${(rnd()*(W+60)-30).toFixed(1)}" cy="${(rnd()*(H+60)-30).toFixed(1)}" r="${(.4+rnd()*.7).toFixed(2)}" fill="#fff" stroke="none" opacity="${(.12+rnd()*.35).toFixed(2)}"/>`);
+ $('chart').innerHTML=G.map(g=>`<svg viewBox="0 0 ${W} ${H}"><g fill="none" stroke="#dfe3ea">${g.join('')}</g></svg>`).join('');shift();
+
+ B=Math.min(H*.41,W*.72);const t=[];for(let i=0;i<200;i++){const a=(i/200*360-90)*rad,k=i%25===0?1.115:i%5===0?1.085:1.07;t.push(`<path d="M${cx+Math.cos(a)*B*1.05} ${cy+Math.sin(a)*B*1.05}L${cx+Math.cos(a)*B*k} ${cy+Math.sin(a)*B*k}"/>`)}
+ $('dial').setAttribute('viewBox',`0 0 ${W} ${H}`);$('dial').innerHTML=t.join('');ticks();fit()}
+const PH={write:.05,find:.07,you:.09,code:.1,signin:.05,sure:.05,up:.11,gone:.03,about:.05,match:.5,quiet:.2};
+let B=1,big=null,lit=0;
+const ticks=()=>[...$('dial').children].forEach((e,i)=>e.classList.toggle('on',s.step!=='about'&&i<lit));
+function fit(){const px=Math.ceil((big?B:R)*2.5),dpr=Math.min(devicePixelRatio||1,2.5),c=$('moon');c.width=c.height=Math.round(px*dpr);c.style.width=c.style.height=px+'px';c.box=px}
+
+/* ---------- the moon itself ---------- */
+const VS=`attribute vec2 a;varying vec2 p;void main(){p=a*1.25;gl_Position=vec4(a,0.,1.);}`;
+const FS=`precision highp float;varying vec2 p;uniform sampler2D C,N;uniform float l,b,roll,scale,px,lum;uniform vec3 sun;
+const float PI=3.14159265;
+vec3 rx(vec3 v){float c=cos(b),s=sin(b);return vec3(v.x,v.y*c+v.z*s,v.z*c-v.y*s);}
+void main(){vec2 q=p/scale;float c=cos(roll),s=sin(roll);q=vec2(c*q.x+s*q.y,c*q.y-s*q.x);
+ float r=length(q),e=px/scale;
+ float glow=lum*lum*.05*exp(-max(r-1.,0.)*16.);
+ if(r>1.+e){gl_FragColor=vec4(vec3(.92,.95,1.)*glow,glow);return;}
+ float edge=1.-smoothstep(1.-e,1.+e*.5,r);
+ vec2 k=r>.9995?q*.9995/r:q;vec3 v=vec3(k,sqrt(max(0.,1.-dot(k,k))));
+ vec3 n=rx(v),L=rx(sun);float lat=asin(clamp(n.y,-1.,1.)),lon=atan(n.x,n.z);
+ vec2 uv=vec2((lon+l)/(PI/180.*200.)+.5,.5-lat/PI);
+ vec3 E=vec3(cos(lon),0.,-sin(lon)),Q=vec3(-sin(lat)*sin(lon),cos(lat),-sin(lat)*cos(lon));
+ vec3 t=texture2D(N,uv).rgb*2.-1.;vec2 g=sign(t.xy)*t.xy*t.xy;
+ vec3 m=normalize(n-1.7*mix(1.,smoothstep(.0,.55,v.z)*.8,smoothstep(.6,1.,lum))*(E*g.x+Q*g.y));
+ float flat0=dot(n,L),mu0=dot(m,L),mu=max(v.z,.04);
+ // cast shadows: walk toward the sun across the real terrain
+ float h0=texture2D(N,uv).b,sh=1.;
+ if(flat0>-.06&&flat0<.35){vec2 dir=vec2(dot(L,E)/max(cos(lat),.15),dot(L,Q));float hl=max(length(vec2(dot(L,E),dot(L,Q))),.001);
+  float slope=max(flat0,0.)/hl;
+  for(int i=1;i<14;i++){float a=float(i)*float(i)*.00042;vec2 u=uv+vec2(dir.x/(PI/180.*200.),-dir.y/PI)*a/hl;
+   float rise=(texture2D(N,u).b-h0)*.0113*1.5-a*slope-a*a*.5;sh=min(sh,1.-smoothstep(.0002,.0016,rise));}}
+ float lit=smoothstep(-.015,.05,flat0)*max(mu0,0.)*mix(1.,sh,.9*(1.-smoothstep(.86,.985,lum)));
+ float ls=lit/(max(mu0,0.)*.75+mu*.75+.06);
+ vec3 alb=pow(texture2D(C,uv).rgb,vec3(2.2));float Y=dot(alb,vec3(.3,.59,.11));
+ alb*=pow(Y/.36,.62);alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,1.25);
+ vec3 col=alb*ls*mix(1.9,2.75,lum);
+ col+=alb*vec3(.55,.75,1.)*.011*(1.-lum)*(.35+.65*v.z);
+ col=1.-exp(-col*1.18);col=pow(col,vec3(1./2.2));
+ col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.;
+ gl_FragColor=vec4(col*edge+vec3(glow)*(1.-edge),max(edge,glow));}`;
+let gl,U={},ready=false;
+async function boot(){const c=$('moon');gl=c.getContext('webgl2',{alpha:true,antialias:false})||c.getContext('webgl');if(!gl)return;
+ const pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(pr,o)}
+ gl.linkProgram(pr);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ for(const u of['C','N','l','b','roll','scale','px','lum','sun'])U[u]=gl.getUniformLocation(pr,u);
+ const imgs=await Promise.all(['/moon-color.jpg','/moon-relief.webp'].map(async u=>createImageBitmap(await(await fetch(u)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})));
+ const v2=self.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext,af=gl.getExtension('EXT_texture_filter_anisotropic');
+ imgs.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+  for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,v2&&!i?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(v2&&!i)gl.generateMipmap(gl.TEXTURE_2D);
+  if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,4)});
+ gl.uniform1i(U.C,0);gl.uniform1i(U.N,1);ready=true;draw()}
+
+/* ---------- time: one lunar month every four minutes, starting tonight ---------- */
+const MONTH=29.530588*DAY,SPEED=MONTH/240e3,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let T=Date.now(),hold=null,last=0;
+var pos=[0,0],gap=0;
+// new moon: a dark pause while it passes beneath the screen, back to the first corner
+const GAP=14e3,under=k=>{const v=k*k*(3-2*k),a=at(1),b=at(0);return[a[0]+(b[0]-a[0])*v,a[1]]};
+function draw(){const s=sky(big?1800622800000:hold??T);if(big){s.f=big.f;s.size=1}
+ const e=s.f*2*Math.PI,[x,y]=big?[W/2,H/2]:pos=gap>0&&hold===null?under(1-gap/GAP):at(s.f),c=$('moon'),lum=(1-Math.cos(e))/2;
+ c.style.transform=`translate3d(${(x-c.box/2).toFixed(2)}px,${(y-c.box/2).toFixed(2)}px,0)`;
+ if(!ready)return;gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,(.5-s.f)*50*rad);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,2.5/c.width);gl.uniform1f(U.lum,lum);
+ const ct=Math.cos(s.tilt);gl.uniform3f(U.sun,Math.sin(e)*ct,-Math.sin(s.tilt),-Math.cos(e)*ct);gl.drawArrays(gl.TRIANGLES,0,3)}
+function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=PH[s.step]-big.f;if(Math.abs(d)>.0004){big.f+=still?d:d*(1-Math.exp(-dt/700));draw()}}
+ else if(!still&&hold===null){if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(f>.9&&sky(T).f<.1)gap=GAP}draw()}
+ if(!still&&Math.abs(aim[0]-now[0])+Math.abs(aim[1]-now[1])>.0005){const k=1-Math.exp(-dt/160);now[0]+=(aim[0]-now[0])*k;now[1]+=(aim[1]-now[1])*k;shift()}
+ requestAnimationFrame(tick)}
+let s={step:'write'};
+chart();draw();new ResizeObserver(()=>{chart();draw()}).observe(document.documentElement);
+$('moon').addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});$('moon').addEventListener('webglcontextrestored',boot);
+boot();requestAnimationFrame(tick);
+
+
+/* ---------- writing to someone ---------- */
+const dlg=$('dlg'),val=i=>$(i).value.trim(),fmt=(t,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',...o}).format(t);
+const day=t=>fmt(t,{weekday:'long',month:'long',day:'numeric'});
+let me={state:'out',next:0,sms:false},purpose='seal',turn=0,after=null;
+async function call(path,body){
+ let r;try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})}catch{throw new Error('You seem to be offline. Try again.')}
+ const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Something went wrong. Try again.');e.status=r.status;throw e}return d}
+const home=()=>me.state==='open'?'match':me.state==='sealed'?(me.waited?'quiet':'up'):'write';
+function show(step){s.step=step;all('[data-step]').forEach(e=>e.hidden=e.dataset.step!==step);
+ const bag={to:me.to||val('to'),body:me.body,yours:me.yours,reach:me.reach,date:me.next?'on '+day(me.next)+' at 9 PM Eastern':'on the next full moon'};
+ all('[data-v]').forEach(e=>e.textContent=(step==='find'?val('to'):bag[e.dataset.v])||'');
+ $('goneNote').textContent=me.writeAt>Date.now()?`You can write again on ${day(me.writeAt)}.`:'You can write to someone new whenever you like.';
+ $('head').textContent=me.state==='open'?'You wrote to each other':me.state==='sealed'?'Your note is sealed':'Is there someone?';
+ $('lead').textContent=me.state==='sealed'?`If they write to you too, we’ll message you both on ${day(me.next)}.`:me.state==='open'?'Both notes are open.':'A crush, an old friend, a past love.\nThey’ll only know you’re thinking of them if they’re thinking of you too.';
+ $('begin').textContent=me.state==='open'?'Read them':me.state==='sealed'?'See it':'Write to them';$('back').hidden=me.state==='sealed'||me.state==='open';
+ all('.err').forEach(e=>e.textContent='');$('left').hidden=step!=='write';ticks();
+ const dim=big&&step==='match';if(big)$('moon').style.opacity=dim?.3:1;if(step==='write'&&dlg.open)count();dlg.scrollTop=0}
+const wait=(f,ms)=>setTimeout(f,still?0:ms);
+function stage(on){const mine=++turn,c=$('moon'),o=()=>on&&s.step==='match'?.3:1;if(!!big===on){c.style.opacity=o();return}
+ document.body.classList.toggle('writing',on);c.style.opacity=0;wait(()=>{if(mine!==turn)return;big=on?{f:PH[s.step]}:null;fit();draw();c.style.opacity=o()},600)}
+const open=step=>{show(step);stage(true);if(!dlg.open)dlg.showModal();if(step==='write')count()};
+const words={email:'Your email',both:'Your phone or email'};
+function labels(){for(const i of['mine','again']){const t=me.sms?words.both:words.email;$(i).placeholder=t;$(i).setAttribute('aria-label',t)}const t=me.sms?'Their phone or email':'Their email';$('theirs').placeholder=t;$('theirs').setAttribute('aria-label',t)}
+const count=()=>{const t=$('note');t.style.height='auto';t.style.height=Math.max(t.scrollHeight,31)+'px';const n=t.value.length;lit=n;ticks();$('own').style.visibility=n?'hidden':'';$('left').textContent=n>150?`${200-n} letters left`:'No notification. No hint. They’ll never know, unless they write to you too.'};
+$('note').addEventListener('input',count);
+const ok=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)||(me.sms&&/^[\d\s()+.-]+$/.test(v)&&v.replace(/\D/g,'').length>=8);
+const say=m=>{const e=document.querySelector(`[data-step="${s.step}"] .err`);if(e)e.textContent=m};
+const fail=(i,m)=>{say(m);$(i).focus()};
+const draft=()=>({to:val('to'),theirs:val('theirs'),note:val('note'),me:val('me')});
+const wipe=()=>{for(const i of['to','note','theirs','me','mine','again','code'])$(i).value='';lit=0};
+// one request at a time, with the button resting while it runs
+let busy=false;async function go(f){if(busy)return;busy=true;const b=all(`[data-step="${s.step}"] .go`);b.forEach(x=>x.disabled=true);
+ try{await f()}catch(e){if(e.status===401){me={...me,state:'out'};purpose='look';show('signin')}say(e.message)}finally{busy=false;b.forEach(x=>x.disabled=false)}}
+const where=()=>purpose==='seal'?val('mine'):val('again');
+const form=(id,f)=>$(id).addEventListener('submit',e=>{e.preventDefault();f()});
+form('f1',()=>{if(!val('to'))return fail('to','Who is it for?');show('find');$('theirs').focus()});
+form('f2',()=>{if(!ok(val('theirs')))return fail('theirs',me.sms?'Enter their phone number or email.':'Enter their email. Phone numbers are coming.');show('you');$('me').focus()});
+const sendCode=()=>go(async()=>{await call('code',{contact:where(),draft:purpose==='seal'?draft():undefined});$('sentTo').textContent=where();$('code').value='';show('code');$('code').focus()});
+form('f3',()=>{purpose='seal';if(!val('me'))return fail('me','Add your name, so they’d know it’s you.');if(!ok(val('mine')))return fail('mine',me.sms?'Enter your phone number or email.':'Enter your email. Phone numbers are coming.');sendCode()});
+form('f5',()=>{if(!ok(val('again')))return fail('again',me.sms?'Enter your phone number or email.':'Enter your email.');sendCode()});
+form('f4',()=>go(async()=>{const d=await call('verify',{contact:where(),code:val('code'),draft:purpose==='seal'?draft():undefined,add:purpose==='add'});
+ me=d;wipe();show(me.state==='none'?'write':home());if(d.trouble)say(d.trouble)}));
+$('resend').addEventListener('click',()=>go(async()=>{await call('code',{contact:where()});say('Sent. It can take a minute.')}));
+$('codeBack').addEventListener('click',()=>show(purpose==='seal'?'you':'signin'));
+const signin=(why,title,hint)=>{purpose=why;$('inTitle').textContent=title;$('inHint').textContent=hint;open('signin');$('again').focus()};
+$('back').addEventListener('click',()=>signin('look','Welcome back','The one you used when you wrote.'));
+all('[data-add]').forEach(b=>b.addEventListener('click',()=>signin('add','Where else are you?','If they write to an older email of yours, their note can still find you.')));
+$('begin').addEventListener('click',()=>open(home()));$('close').addEventListener('click',()=>dlg.close());
+all('[data-close]').forEach(b=>b.addEventListener('click',()=>dlg.close()));
+all('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+all('[data-restart]').forEach(b=>b.addEventListener('click',()=>{if(!me.canWrite)return say(`You can write to someone new on ${day(me.writeAt)}.`);show('write');count()}));
+// taking a note back and erasing everything both ask first
+let sure=null;all('[data-ask]').forEach(b=>b.addEventListener('click',()=>{sure={what:b.dataset.ask,from:s.step};const f=sure.what==='forget';show('sure');
+ $('sureTitle').textContent=f?'Erase everything?':'Let it go?';$('sureText').textContent=f?'Your name, your contact and anything you wrote will be deleted for good.':'Your note will be deleted for good.'+(me.writeAt>Date.now()?` You can’t write again until ${day(me.writeAt)}.`:'');$('sureYes').textContent=f?'Erase it':'Let it go';$('sureNo').textContent=f?'Not now':'Keep it'}));
+$('sureNo').addEventListener('click',()=>show(sure.from));
+$('sureYes').addEventListener('click',()=>go(async()=>{const d=await call(sure.what,{});me={...me,to:null,...d};if(sure.what==='forget'){me.writeAt=0;dlg.close()}else show('gone')}));
+let before='write';$('ask').addEventListener('click',()=>{before=s.step;open('about')});
+dlg.addEventListener('close',()=>{stage(false);show(s.step==='about'?before:home())});
+call('status').then(d=>{me=d;labels();if(!dlg.open)show(home())}).catch(()=>{});labels();show('write');count();
+}

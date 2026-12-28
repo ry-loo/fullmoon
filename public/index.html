@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Full Moon</title>
+<meta name="description" content="Write to a crush, an old friend, a past love. They’ll only know if they write to you too, on the full moon.">
+<meta name="robots" content="index">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23efeee6'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Jost;font-weight:400;font-display:swap;src:url(/jost-400.woff2) format("woff2")}@font-face{font-family:Jost;font-weight:500;font-display:swap;src:url(/jost-500.woff2) format("woff2")}
+:root{color-scheme:dark;--ink:#ecebe6;--soft:#a5a6a6;--line:#3b3d40}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#000;color:var(--ink);font:400 17px/1.5 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-kerning:normal}
+h1,h2,p{margin:0}h1,h2{font-weight:400;text-transform:uppercase;line-height:1.16;letter-spacing:.075em;text-indent:.075em;text-wrap:balance;background:linear-gradient(#fff 25%,#c4c2b8 85%) 0 0/100% 1.16em;-webkit-background-clip:text;background-clip:text;color:transparent}
+button,.btn{font:600 15px/1.2 Jost,Futura,"Century Gothic",sans-serif;min-height:46px;padding:12px 24px;border-radius:24px;border:1px solid #707376;background:none;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+/* the main button: a dark moon with a lit edge that waxes to full */
+.go{position:relative;isolation:isolate;overflow:hidden;min-height:54px;padding:0 34px;border:0;border-radius:27px;color:#f4f3ee;font-weight:400;font-size:15px;letter-spacing:.13em;text-indent:.13em;text-transform:uppercase;white-space:nowrap;
+ background:radial-gradient(120% 180% at 100% 40%,#23262a 0,#0d0f11 38%,#060708 70%);
+ box-shadow:inset -14px 0 16px -14px rgba(244,242,232,.75),0 0 0 5px #000,0 0 0 6px rgba(223,227,234,.17),0 0 34px rgba(240,238,228,.09);transition:color .35s .12s,box-shadow .6s,transform .2s}
+.go::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(100deg,rgba(223,227,234,.2) 30%,rgba(255,255,255,.95) 86%,rgba(255,255,255,.7));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.go::after{content:"";position:absolute;z-index:-1;inset:-40% -12%;border-radius:50%;background:radial-gradient(circle at 60% 40%,#fbfaf5,#e4e2d9 75%);transform:translateX(108%);transition:transform .75s cubic-bezier(.3,.7,.2,1)}
+@media(hover:hover){.go:hover{color:#0a0b0c;box-shadow:inset 0 0 0 0 transparent,0 0 0 5px #000,0 0 0 6px rgba(240,238,228,.45),0 0 46px rgba(240,238,228,.26)}.go:hover::after{transform:none}}
+.go:active{color:#0a0b0c;transform:scale(.985)}.go:active::after{transform:none}
+:focus-visible{outline:2px solid #fff;outline-offset:4px}
+</style></head><body>
+
+<style>
+#chart,#moon{position:fixed;left:0;top:0;pointer-events:none}
+#chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:translate}
+#moon{will-change:transform,translate}
+#chart{width:100%;height:100%;-webkit-mask-image:radial-gradient(ellipse 330px 27vh at 50% 91%,transparent 62%,#000);mask-image:radial-gradient(ellipse 330px 27vh at 50% 91%,transparent 62%,#000)}
+.bar{position:fixed;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:20px max(20px,2.6vw);font-size:14px;color:var(--soft)}
+.bar b{grid-column:2;font-weight:500;font-size:15px;letter-spacing:.26em;text-indent:.26em;color:var(--ink);text-transform:uppercase;white-space:nowrap;padding-top:2px}
+#ask{grid-column:3;justify-self:end;border:0;padding:0;width:52px;min-height:52px;margin:-12px -6px 0 0;border-radius:50%}
+#ask svg{width:52px;height:52px;display:block;overflow:visible}
+#ask text{font:400 20px Jost,Futura,"Century Gothic",sans-serif;fill:#fff}
+#ask .veil{opacity:.5;transition:opacity .3s}#ask:hover .veil{opacity:.28}
+.call{position:fixed;inset:auto 0 0;padding:0 20px max(4.5vh,24px);text-align:center;display:grid;justify-items:center;gap:10px}
+h1{font-size:clamp(28px,4.7vh,44px)}
+.call{transition:opacity .7s}.call.off{opacity:0;visibility:hidden}#tag{position:fixed;left:0;right:0;top:46px;text-align:center;font-size:13px;letter-spacing:.04em;color:#8b8d90}
+@media(max-width:480px){h1{font-size:min(26px,6.6vw)}}
+.call p{white-space:pre-line;text-wrap:balance;max-width:36em;color:#c6c7c4;font-size:18px;line-height:1.45;letter-spacing:.012em;margin-bottom:10px}
+</style>
+<div id="chart" aria-hidden="true"></div>
+<canvas id="moon" role="img" aria-label="The moon, crossing the sky through its phases"></canvas>
+<header class="bar"><button class="plain" id="back">My note</button><b>Full Moon</b>
+<button id="ask" aria-label="What is this?"><svg viewBox="-24 -24 48 48" aria-hidden="true"><clipPath id="ic"><circle r="16"/></clipPath><g fill="none" stroke="#dfe3ea" stroke-width=".6"><circle r="20.5" opacity=".55"/><path d="M20.50 0.00L23.60 0.00M20.19 3.56L21.67 3.82M19.26 7.01L20.67 7.52M17.75 10.25L19.05 11.00M15.70 13.18L16.85 14.14M13.18 15.70L14.14 16.85M10.25 17.75L11.00 19.05M7.01 19.26L7.52 20.67M3.56 20.19L3.82 21.67M0.00 20.50L0.00 23.60M-3.56 20.19L-3.82 21.67M-7.01 19.26L-7.52 20.67M-10.25 17.75L-11.00 19.05M-13.18 15.70L-14.14 16.85M-15.70 13.18L-16.85 14.14M-17.75 10.25L-19.05 11.00M-19.26 7.01L-20.67 7.52M-20.19 3.56L-21.67 3.82M-20.50 0.00L-23.60 0.00M-20.19 -3.56L-21.67 -3.82M-19.26 -7.01L-20.67 -7.52M-17.75 -10.25L-19.05 -11.00M-15.70 -13.18L-16.85 -14.14M-13.18 -15.70L-14.14 -16.85M-10.25 -17.75L-11.00 -19.05M-7.01 -19.26L-7.52 -20.67M-3.56 -20.19L-3.82 -21.67M-0.00 -20.50L-0.00 -23.60M3.56 -20.19L3.82 -21.67M7.01 -19.26L7.52 -20.67M10.25 -17.75L11.00 -19.05M13.18 -15.70L14.14 -16.85M15.70 -13.18L16.85 -14.14M17.75 -10.25L19.05 -11.00M19.26 -7.01L20.67 -7.52M20.19 -3.56L21.67 -3.82" opacity=".6"/></g><image href="data:image/jpeg;base64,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" x="-16" y="-16" width="32" height="32" clip-path="url(#ic)"/><circle r="16" fill="#000" class="veil"/><text y="6.600" text-anchor="middle">?</text></svg></button></header>
+
+<main class="call" id="call"><h1 id="head">Is there someone?</h1>
+<p id="lead">A crush, an old friend, a past love.
+They’ll only know you’re thinking of them if they’re thinking of you too.</p>
+<button class="go" id="begin">Write to them</button></main>
+
+<style>
+#dial{position:fixed;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:0;will-change:translate}
+#dial path{stroke:#dfe3ea;stroke-opacity:.2;transition:stroke-opacity .5s,stroke .5s}#dial .on{stroke:#fff;stroke-opacity:.95}
+#moon,#chart,#dial,.bar,#tag{transition:opacity .6s}
+.writing #dial{opacity:1}.writing #chart,.writing .bar,.writing #tag,.writing .call{opacity:0}.writing .call{visibility:hidden}
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:72px 24px 40px;border:0;background:none;color:var(--ink);overflow:auto;text-align:center;outline:0}
+dialog::backdrop{background:none}
+dialog[open]{display:grid;place-items:center}
+dialog section{width:min(400px,100%);animation:rise .9s .35s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+dialog h2{font-size:clamp(25px,3.7vh,34px);margin-bottom:14px}
+dialog form,.stack{display:grid;justify-items:center;gap:18px}
+dialog p{font-size:18px;letter-spacing:.01em;color:#cfd0ce;line-height:1.5;text-wrap:balance}
+input,textarea{display:block;width:100%;background:none;border:0;border-radius:0;color:#fff;text-align:center;font:400 21px/1.45 Jost,Futura,"Century Gothic",sans-serif;padding:8px 0;caret-color:#fff}
+input{min-height:48px;border-bottom:1px solid rgba(223,227,234,.28);transition:border-color .3s}input:focus{outline:0;border-color:#fff}
+textarea{height:3em;resize:none;scrollbar-width:none}dialog textarea:focus-visible,dialog input:focus-visible{outline:0}
+::placeholder{color:#8b8d90;opacity:1}
+#f1{gap:0}#f1 #to{font-size:clamp(28px,4.7vh,44px);font-weight:400;letter-spacing:.075em;text-indent:.075em;text-transform:uppercase;line-height:1.1;border:0;padding:0;min-height:48px}
+#f1 #to::placeholder{color:var(--ink);opacity:.5;transition:opacity .4s}#f1 #to:focus::placeholder{opacity:.28}
+#f1 #note{font-size:21px;line-height:1.48;letter-spacing:.005em;margin-top:8px;padding:0;overflow:hidden;color:#dcdcd9}
+#f2 input,#f3 input,#f4 input,#f5 input{border:0;font-size:20px;background:linear-gradient(rgba(223,227,234,.5),rgba(223,227,234,.5)) 50% 100%/44px 1px no-repeat;transition:background-size .5s}#f2 input:focus,#f3 input:focus,#f4 input:focus,#f5 input:focus{background-size:140px 1px}
+#f1 .err:not(:empty){margin-top:14px}#f1 .go{margin-top:30px}#f1 #note{height:32px}#f1 #note::placeholder{color:#a5a6a6}#f1 .hint{margin-top:8px}
+.hint{font-size:16px!important;color:var(--soft)}
+.plain{border:0;padding:0 10px;min-height:44px;color:var(--soft);font-weight:400;font-size:16px;letter-spacing:.01em;text-decoration:underline;text-decoration-color:rgba(223,227,234,.3);text-underline-offset:5px}.plain:hover{color:#fff;text-decoration-color:#fff}
+.fine{font-size:14px!important;color:#8b8d90!important;max-width:21em}.fine a{color:#c6c7c4}a.plain{display:inline-flex;align-items:center}.words i{font-style:normal}#code{letter-spacing:.35em;text-indent:.35em;font-size:28px!important}.go[disabled]{opacity:.55;cursor:default}#back{grid-column:1;justify-self:start;padding:0;margin-top:-9px}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}
+.words{font-size:22px!important;line-height:1.4;color:#fff!important}.pairs{display:grid;gap:26px;margin:4px 0 8px}.pairs span{display:block;font-size:15px;color:#c3c4c3;margin-top:5px}
+.steps{display:grid;gap:14px}.steps b{color:#fff;font-weight:500;display:block}dialog b{font-weight:500;color:#fff}
+.err{color:#ffc2b3!important;font-size:15px}.err:empty{display:none}
+#close{position:fixed;z-index:1;right:max(14px,calc(2.6vw - 6px));top:8px;width:52px;min-height:52px;border:0;padding:0;border-radius:50%}#close svg{width:52px;height:52px;display:block}
+#left{font-size:16px!important;letter-spacing:.01em!important;color:#a5a6a6!important}
+.demo{position:fixed;left:0;right:0;bottom:12px;font-size:13px!important;letter-spacing:.03em;color:#8b8d90!important;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<svg id="dial" aria-hidden="true"></svg>
+<dialog id="dlg" aria-label="Write to someone">
+<button id="close" aria-label="Close"><svg viewBox="-24 -24 48 48" aria-hidden="true" fill="none" stroke="#dfe3ea"><circle r="20.5" stroke-width=".6" opacity=".55"/><path d="M0-20.500V-23.600M0 20.500V23.600M20.500 0H23.600M-20.500 0H-23.600" stroke-width=".6"/><path d="M-6-6L6 6M6-6L-6 6"/></svg></button>
+<section data-step="write"><form id="f1" novalidate>
+<input id="to" maxlength="60" autocomplete="off" aria-label="Their name" placeholder="Who is it?">
+<textarea id="note" maxlength="200" aria-label="A small note for them" aria-describedby="left" placeholder="What do you want to say?"></textarea>
+<p class="hint" id="own">You can leave this blank</p>
+<p class="err" role="alert"></p><button class="go">Continue</button></form></section>
+<section data-step="find" hidden><form id="f2" novalidate><h2>Where would we find <span data-v="to"></span>?</h2>
+<input id="theirs" maxlength="100" autocomplete="off" inputmode="email" aria-label="Their phone or email" placeholder="Their phone or email">
+<p class="hint">Only so their note can meet yours. We never contact them.</p>
+<p class="err" role="alert"></p><button class="go">Continue</button><button type="button" class="plain" data-go="write">Back to the note</button></form></section>
+<section data-step="you" hidden><form id="f3" novalidate><h2>And you?</h2>
+<input id="me" maxlength="60" autocomplete="name" aria-label="Your name" placeholder="Your name">
+<input id="mine" maxlength="100" autocomplete="email" inputmode="email" aria-label="Your phone or email" placeholder="Your phone or email">
+<p class="hint">If they write to you too, we’ll tell you here, and they’ll see it.</p>
+<p class="err" role="alert"></p><button class="go">Seal it</button>
+<p class="fine">By sealing, you confirm you’re 18 or older and agree to the <a href="/privacy" target="_blank">terms and privacy policy</a>.</p>
+<button type="button" class="plain" data-go="find">Back</button></form></section>
+<section data-step="signin" hidden><form id="f5" novalidate><h2 id="inTitle">Welcome back</h2>
+<input id="again" maxlength="100" autocomplete="email" inputmode="email" aria-label="Your phone or email" placeholder="Your phone or email">
+<p class="hint" id="inHint">The one you used when you wrote.</p>
+<p class="err" role="alert"></p><button class="go">Continue</button></form></section>
+<section data-step="code" hidden><form id="f4" novalidate><h2>Is it you?</h2>
+<p>We sent a code to <b id="sentTo"></b></p>
+<input id="code" maxlength="8" autocomplete="one-time-code" inputmode="numeric" aria-label="Six digit code" placeholder="000000">
+<p class="err" role="alert"></p><button class="go">Confirm</button>
+<div class="links"><button type="button" class="plain" id="resend">Send a new one</button><button type="button" class="plain" id="codeBack">Back</button></div></form></section>
+<section data-step="up" hidden><div class="stack"><h2>Sealed</h2>
+<p>If <span data-v="to"></span> writes to you too, we’ll message you both <b data-v="date"></b>. If not, no one hears a thing.</p>
+<p class="err" role="alert"></p><button class="go" data-close>Done</button>
+<div class="links"><button class="plain" data-ask="takeback">Take it back</button><button class="plain" data-add>Add another way to find you</button></div></div></section>
+<section data-step="quiet" hidden><div class="stack"><h2>Still sealed</h2>
+<p>Your note is still unread. <span data-v="to"></span> has not been notified. The next full moon is <b data-v="date"></b>.</p>
+<p class="err" role="alert"></p><button class="go" data-close>Keep it another moon</button>
+<div class="links"><button class="plain" data-restart>Write to someone else</button><button class="plain" data-ask="takeback">Let it go</button><button class="plain" data-add>Add another way to find you</button></div></div></section>
+<section data-step="match" hidden><div class="stack"><h2>You wrote to each other</h2>
+<div class="pairs"><p class="words"><i data-v="body"></i><span data-v="to"></span></p><p class="words"><i data-v="yours"></i><span>You</span></p></div>
+<p>Reach <span data-v="to"></span> at <b data-v="reach"></b></p>
+<p class="err" role="alert"></p><button class="go" data-close>Done</button>
+<div class="links"><button class="plain" data-restart>Write to someone else</button><a class="plain" href="/privacy#report" target="_blank">Something’s wrong</a></div></div></section>
+<section data-step="sure" hidden><div class="stack"><h2 id="sureTitle">Let it go?</h2><p id="sureText"></p>
+<p class="err" role="alert"></p><button class="go" id="sureYes">Let it go</button><button class="plain" id="sureNo">Keep it</button></div></section>
+<section data-step="gone" hidden><div class="stack"><h2>It’s gone</h2><p>No one read it, and no one will.</p><p class="hint" id="goneNote"></p><button class="go" data-close>Done</button><button class="plain" data-ask="forget">Erase everything about me</button></div></section>
+<section data-step="about" hidden><div class="stack"><h2>What is this?</h2><div class="steps">
+<p><b>Write to one person you already know.</b> A crush, an old friend, a past love.</p>
+<p><b>It stays sealed.</b> We never tell them, or hint that anyone wrote.</p>
+<p><b>If they write to you too,</b> we’ll message you both on the next full moon, and your notes open. If not, no one hears a thing.</p>
+<p><b>One person at a time,</b> until the next full moon. So choose the one you mean.</p></div><a class="plain" href="/privacy" target="_blank">Terms and privacy</a></div></section>
+<p class="demo" id="left"></p></dialog>
+
+<script src="/app.js"></script>
+</body></html>

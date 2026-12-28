@@ -1,0 +1,1 @@
+{"name":"full-moon","private":true,"type":"module","engines":{"node":"22.x"},"scripts":{"test":"node test/server.mjs"},"dependencies":{"postgres":"^3.4.5"},"devDependencies":{"@electric-sql/pglite":"^0.3.0","@electric-sql/pglite-socket":"^0.0.20"}}
