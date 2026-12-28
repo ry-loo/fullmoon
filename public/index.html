@@ -63,6 +63,7 @@ dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:n
 dialog::backdrop{background:none}
 dialog[open]{display:grid;place-items:center;transition:opacity .4s}dialog.shut{opacity:0}
 dialog section{width:min(400px,100%);animation:rise .9s .35s ease-out both}
+dialog.fresh section,dialog.fresh .demo{animation:rise .9s .95s ease-out both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 dialog h2{font-size:clamp(25px,3.7vh,34px);margin-bottom:14px}
 dialog form,.stack{display:grid;justify-items:center;gap:18px}
@@ -86,6 +87,7 @@ textarea{height:3em;resize:none;scrollbar-width:none}dialog textarea:focus-visib
 #close{position:fixed;z-index:1;right:max(14px,calc(2.6vw - 6px));top:8px;width:52px;min-height:52px;border:0;padding:0;border-radius:50%}#close svg{width:52px;height:52px;display:block}
 #left{font-size:16px!important;letter-spacing:.01em!important;color:#a5a6a6!important}
 .demo{position:fixed;left:0;right:0;bottom:12px;font-size:13px!important;letter-spacing:.03em;color:#8b8d90!important;pointer-events:none}
+@media(max-height:480px){.demo{position:static;margin-top:18px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <svg id="dial" aria-hidden="true"></svg>

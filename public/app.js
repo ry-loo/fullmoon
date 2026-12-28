@@ -20,7 +20,12 @@ document.documentElement.addEventListener('pointerleave',()=>{aim[0]=aim[1]=0});
 const TURNS=3;let spin=false,loaded=null,cy=0;
 let W,H,R;// rises from below one corner, sets fully below the other
 const at=f=>{if(spin)return[W/2,cy];const m=R*.6,b=H+R*1.4;return[f*(W+2*m)-m,b-(b-H/2)*Math.pow(Math.max(0,Math.sin(Math.PI*f)),.27)]};
-function chart(){W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);cy=H/2;spin=W<=600&&H>W*1.1;
+// on phones the keyboard and the browser bars change the height while someone writes; the sky holds still until they're done
+const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+const settle=()=>{if(spin&&!big&&!typing()&&(innerWidth!==W||innerHeight!==H)){chart();draw()}};
+function chart(){if(spin&&innerWidth===W&&(big||typing()))return;
+ W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);cy=H/2;spin=W<=600&&H>W*1.1;
+ for(const i of['chart','dial'])$(i).style.height=spin?H+'px':'';
  if(spin){const top=62,room=$('call').offsetTop-14-top;R=Math.max(60,Math.min(R,room/2/1.36));cy=top+room/2}
  if(loaded!==null&&loaded!==spin)boot();
  const cx=W/2,G=[[],[],[],[],[]]; // path, dial, ring, outer ring, stars
@@ -39,10 +44,12 @@ function chart(){W=innerWidth;H=innerHeight;R=Math.min(W*.33,H*.19);cy=H/2;spin=
 const PH={write:.05,find:.07,you:.09,code:.1,signin:.05,sure:.05,up:.11,gone:.03,about:.05,match:.5,quiet:.2};
 const GLIDE=2000;let B=1,near=false,big=null,lit=0;
 const ticks=()=>[...$('dial').children].forEach((e,i)=>e.classList.toggle('on',s.step!=='about'&&i<lit));
-function fit(){const px=Math.ceil((big?B:R)*2.5),dpr=Math.min(devicePixelRatio||1,2.5),c=$('moon');c.width=c.height=Math.round(px*dpr);c.style.width=c.style.height=px+'px';c.box=px}
+function fit(){if(spin){ // phones: one screen-sized canvas that never changes size, so zooming can't flicker
+  const c=$('moon'),d=Math.min(devicePixelRatio||1,2),w=Math.round(W*d),h=Math.round(H*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.style.width=W+'px';c.style.height=H+'px';c.box=0;return}
+ const px=Math.ceil((big?B:R)*2.5),dpr=Math.min(devicePixelRatio||1,2.5),c=$('moon');c.width=c.height=Math.round(px*dpr);c.style.width=c.style.height=px+'px';c.box=px}
 
 /* ---------- the moon itself ---------- */
-const VS=`attribute vec2 a;varying vec2 p;void main(){p=a*1.25;gl_Position=vec4(a,0.,1.);}`;
+const VS=`attribute vec2 a;varying vec2 p;uniform vec4 at;void main(){p=a*at.xy+at.zw;gl_Position=vec4(a,0.,1.);}`;
 const FS=`precision highp float;varying vec2 p;uniform sampler2D C,N;uniform float span,relief,l,b,roll,scale,px,lum;uniform vec3 sun;
 const float PI=3.14159265;
 vec3 rx(vec3 v){float c=cos(b),s=sin(b);return vec3(v.x,v.y*c+v.z*s,v.z*c-v.y*s);}
@@ -78,7 +85,7 @@ async function boot(){const wide=loaded=spin,c=$('moon');gl=c.getContext('webgl2
  const pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(pr,o)}
  gl.linkProgram(pr);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- for(const u of['C','N','span','relief','l','b','roll','scale','px','lum','sun'])U[u]=gl.getUniformLocation(pr,u);
+ for(const u of['at','C','N','span','relief','l','b','roll','scale','px','lum','sun'])U[u]=gl.getUniformLocation(pr,u);
  const imgs=await Promise.all((wide?['/moon-globe.jpg','/moon-globe-relief.webp']:['/moon-color.jpg','/moon-relief.webp']).map(async u=>createImageBitmap(await(await fetch(u)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})));
  if(wide!==loaded)return;const v2=self.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext,af=gl.getExtension('EXT_texture_filter_anisotropic');
  imgs.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
@@ -99,15 +106,16 @@ const glide=k=>k*k*k*(k*(6*k-15)+10),mix=(a,b,k)=>a+(b-a)*k;
 function draw(){const s=sky(hold??T),o=s.f,k=big?glide(big.k):0;let[x,y]=pos=gap>0&&hold===null?under(1-gap/GAP):at(o),r=R,roll=spin?0:(.5-o)*50*rad;
  if(spin&&loaded){s.l+=(.5-o)*TURNS*2*Math.PI;s.l-=Math.round(s.l/2/Math.PI)*2*Math.PI} // whole turns per month of light, so every full moon shows the familiar face
  // between the sky and the close-up it is one moon: place, size, phase and tilt all travel together
- if(big){const c=sky(1800622800000),d=big.f-o;s.f=o+(d-Math.round(d))*k;s.l=mix(s.l,c.l,k);s.b=mix(s.b,c.b,k);s.tilt=mix(s.tilt,c.tilt,k);s.size=mix(s.size,1,k);
+ if(big){const c=sky(1800622800000),d=big.f-o;s.f=o+(d-Math.round(d))*glide(Math.min(1,big.k*1.7));s.l=mix(s.l,c.l,k);s.b=mix(s.b,c.b,k);s.tilt=mix(s.tilt,c.tilt,k);s.size=mix(s.size,1,k);
   x=mix(x,W/2,k);y=mix(y,H/2,k);r=mix(R,B,k);roll=mix(roll,(.5-big.f)*50*rad,k)}
  const e=s.f*2*Math.PI,c=$('moon'),lum=(1-Math.cos(e))/2,z=r/(big?B:R);
- c.style.transform=`translate3d(${(x-c.box/2).toFixed(2)}px,${(y-c.box/2).toFixed(2)}px,0) scale(${z.toFixed(4)})`;
- if(!ready)return;gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
- gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,roll);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,2.5/c.width/z);gl.uniform1f(U.lum,lum);
+ c.style.transform=spin?'none':`translate3d(${(x-c.box/2).toFixed(2)}px,${(y-c.box/2).toFixed(2)}px,0) scale(${z.toFixed(4)})`;
+ if(!ready)return;gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.disable(gl.SCISSOR_TEST);gl.clear(gl.COLOR_BUFFER_BIT);
+ if(spin){const d=c.width/W,q=r*1.25;gl.enable(gl.SCISSOR_TEST);gl.scissor(Math.floor((x-q)*d),Math.floor((H-y-q)*d),Math.ceil(q*2*d)+1,Math.ceil(q*2*d)+1);gl.uniform4f(U.at,W/2/r,H/2/r,(W/2-x)/r,(y-H/2)/r)}else gl.uniform4f(U.at,1.25,1.25,0,0);
+ gl.uniform1f(U.l,s.l);gl.uniform1f(U.b,s.b);gl.uniform1f(U.roll,roll);gl.uniform1f(U.scale,s.size);gl.uniform1f(U.px,spin?W/c.width/r:2.5/c.width/z);gl.uniform1f(U.lum,lum);
  const ct=Math.cos(s.tilt);gl.uniform3f(U.sun,Math.sin(e)*ct,-Math.sin(s.tilt),-Math.cos(e)*ct);gl.drawArrays(gl.TRIANGLES,0,3)}
 function tick(t){const dt=Math.min(t-last,100);last=t;if(big){const d=near?PH[s.step]-big.f:0,m=Math.abs(d)>.0004,t2=near?1:0;if(m)big.f+=still?d:d*(1-Math.exp(-dt/700));
-  if(big.k!==t2){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit()}draw()}else if(m)draw()}
+  if(big.k!==t2){big.k=still?t2:Math.min(1,Math.max(0,big.k+(near?dt:-dt)/GLIDE));if(!near&&!big.k){big=null;fit();settle()}draw()}else if(m)draw()}
  else if((!still||spin)&&hold===null){ // turning slowly in place is gentle enough to keep with reduced motion
   if(gap>0)gap-=dt;else{const f=sky(T).f;T+=dt*SPEED;if(!spin&&f>.9&&sky(T).f<.1)gap=GAP}draw()}
  if(!still&&Math.abs(aim[0]-now[0])+Math.abs(aim[1]-now[1])>.0005){const k=1-Math.exp(-dt/160);now[0]+=(aim[0]-now[0])*k;now[1]+=(aim[1]-now[1])*k;shift()}
@@ -117,6 +125,7 @@ chart();draw();new ResizeObserver(()=>{chart();draw()}).observe(document.documen
 let callTop=0;new ResizeObserver(()=>{const t=$('call').offsetTop;if(spin&&t!==callTop){callTop=t;chart();draw()}}).observe($('call'));
 $('moon').addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});$('moon').addEventListener('webglcontextrestored',boot);
 boot();requestAnimationFrame(tick);
+addEventListener('focusout',()=>setTimeout(settle,600));
 
 
 /* ---------- the headline: someone turns to dust and settles as someone else ---------- */
@@ -162,7 +171,7 @@ async function call(path,body){
  let r;try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})}catch{throw new Error('You seem to be offline. Try again.')}
  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Something went wrong. Try again.');e.status=r.status;throw e}return d}
 const home=()=>me.state==='open'?'match':me.state==='sealed'?(me.waited?'quiet':'up'):'write';
-function show(step){s.step=step;all('[data-step]').forEach(e=>e.hidden=e.dataset.step!==step);
+function show(step){s.step=step;dlg.classList.remove('fresh');all('[data-step]').forEach(e=>e.hidden=e.dataset.step!==step);
  const bag={to:me.to||val('to'),body:me.body,yours:me.yours,reach:me.reach,date:me.next?'on '+day(me.next)+' at 9 PM Eastern':'on the next full moon'};
  all('[data-v]').forEach(e=>e.textContent=(step==='find'?val('to'):bag[e.dataset.v])||'');
  $('goneNote').textContent=me.writeAt>Date.now()?`You can write again on ${day(me.writeAt)}.`:'You can write to someone new whenever you like.';
@@ -176,7 +185,7 @@ function stage(on){$('moon').style.opacity=on&&s.step==='match'?.3:1;if(near===o
  document.body.classList.toggle('writing',on);if(on&&!big){big={f:PH[s.step],k:0};fit();draw()}}
 // the words fade first, so nothing blinks out
 const shut=()=>{if(!dlg.open||dlg.classList.contains('shut'))return;stage(false);dlg.classList.add('shut');wait(()=>dlg.close(),400)};
-const open=step=>{show(step);stage(true);if(!dlg.open)dlg.showModal();if(step==='write')count()};
+const open=step=>{show(step);dlg.classList.toggle('fresh',!near);stage(true);if(!dlg.open)dlg.showModal();if(step==='write')count()};
 const words={email:'Your email',both:'Your phone or email'};
 function labels(){for(const i of['mine','again']){const t=me.sms?words.both:words.email;$(i).placeholder=t;$(i).setAttribute('aria-label',t)}const t=me.sms?'Their phone or email':'Their email';$('theirs').placeholder=t;$('theirs').setAttribute('aria-label',t)}
 const count=()=>{const t=$('note');t.style.height='auto';t.style.height=Math.max(t.scrollHeight,31)+'px';const n=t.value.length;lit=n;ticks();$('own').style.visibility=n?'hidden':'';$('left').textContent=n>150?`${200-n} letters left`:'No notification. No hint. They’ll never know, unless they write to you too.'};
