@@ -191,7 +191,7 @@ form('f3',()=>{purpose='seal';if(!val('me'))return fail('me','Add your name, so 
 form('f5',()=>{if(!ok(val('again')))return fail('again',me.sms?'Enter your phone number or email.':'Enter your email.');sendCode()});
 form('f4',()=>go(async()=>{const d=await call('verify',{contact:where(),code:val('code'),draft:purpose==='seal'?draft():undefined,add:purpose==='add'});
  me=d;wipe();show(me.state==='none'?'write':home());if(d.trouble)say(d.trouble)}));
-$('resend').addEventListener('click',()=>go(async()=>{await call('code',{contact:where()});say('Sent. It can take a minute.')}));
+$('resend').addEventListener('click',()=>go(async()=>{await call('code',{contact:where()});say('New code sent. The old one won’t work now.')}));
 $('codeBack').addEventListener('click',()=>show(purpose==='seal'?'you':'signin'));
 const signin=(why,title,hint)=>{purpose=why;$('inTitle').textContent=title;$('inHint').textContent=hint;open('signin');$('again').focus()};
 $('back').addEventListener('click',()=>signin('look','Welcome back','The one you used when you wrote.'));
