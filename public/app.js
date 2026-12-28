@@ -83,9 +83,11 @@ async function boot(){const c=$('moon');gl=c.getContext('webgl2',{alpha:true,ant
   if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,4)});
  gl.uniform1i(U.C,0);gl.uniform1i(U.N,1);ready=true;draw()}
 
-/* ---------- time: one lunar month every four minutes, starting tonight ---------- */
+/* ---------- time: one lunar month every four minutes, starting full ---------- */
 const MONTH=29.530588*DAY,SPEED=MONTH/240e3,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let T=Date.now(),hold=null,last=0;
+// open on the full moon, in the middle of the screen
+for(let i=0;i<5;i++){const d=.5-sky(T).f;T+=(i||d>=0?d:d+1)*MONTH}
 var pos=[0,0],gap=0;
 // new moon: a dark pause while it passes beneath the screen, back to the first corner
 const GAP=14e3,under=k=>{const v=k*k*(3-2*k),a=at(1),b=at(0);return[a[0]+(b[0]-a[0])*v,a[1]]};
